@@ -79,10 +79,17 @@ class Tests(unittest.TestCase):
     def test_import_sends_all_and_stops_on_error(self):
         self.run_cmd('import', self.zip, answer='yes')
         self.assertEqual([e for e, _ in self.sent], ['/sync/history', '/sync/history', '/sync/add-to-list'])
+        self.assertIn(' 0 differences', self.out[-1])
         self.sent, self.status = [], 403
         with self.assertRaises(SystemExit):
             self.run_cmd('import', self.zip, answer='yes')
         self.assertEqual(len(self.sent), 1)
+
+    def test_import_logs_in_first_when_needed(self):
+        os.remove(t.path('token.json'))
+        with mock.patch.object(t, 'login', lambda: t.save('token.json', {'access_token': 'new'})):
+            self.run_cmd('import', self.zip, answer='yes')
+        self.assertEqual((t.token(), len(self.sent)), ('new', 3))
 
     def test_verify(self):
         self.run_cmd('verify', self.zip)

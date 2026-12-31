@@ -26,11 +26,10 @@ One Python file, no dependencies.
 ## Usage
 
 ```sh
-python3 trakt_to_simkl.py login                  # opens a link for you to approve
 python3 trakt_to_simkl.py dry-run export.zip     # shows the totals, sends nothing
-python3 trakt_to_simkl.py test export.zip        # sends a few titles so you can check them
-python3 trakt_to_simkl.py import export.zip      # sends everything
-python3 trakt_to_simkl.py verify export.zip      # compares Simkl with the export
+python3 trakt_to_simkl.py test export.zip        # asks you to log in, then sends a few titles
+python3 trakt_to_simkl.py import export.zip      # sends everything, then checks the result
+python3 trakt_to_simkl.py verify export.zip      # repeats that check at any time
 python3 trakt_to_simkl.py logout                 # revokes access when you are done
 ```
 
@@ -60,7 +59,7 @@ The tests use made-up data and run offline.
 
 ## Related
 
-[stremio-reset](https://github.com/JKawmi/stremio-reset): clear Stremio watch history or empty the library.
+[stremio-reset](https://github.com/JKawmi/stremio-reset): clean up your Stremio library, correct its episode marks from Simkl, or clear its history.
 
 ## License
 

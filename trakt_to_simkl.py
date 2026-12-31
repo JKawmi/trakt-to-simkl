@@ -4,7 +4,7 @@
   login                 connect your Simkl account
   dry-run EXPORT.zip    show what would be sent, without contacting Simkl
   test EXPORT.zip       send a few titles first
-  import EXPORT.zip     send everything
+  import EXPORT.zip     send everything, then verify it
   verify EXPORT.zip     compare Simkl with the export (read-only)
   changes               show what changed in Simkl since the last run (read-only)
   logout                revoke access and delete the saved login
@@ -61,7 +61,9 @@ def client_id():
 def token():
     saved = read('token.json')
     if not saved:
-        sys.exit('Not logged in. Run: login')
+        print('Not logged in to Simkl yet.')
+        login()
+        saved = read('token.json')
     return saved['access_token']
 
 
@@ -84,6 +86,8 @@ def http(method, endpoint, params=None, body=None, form=None, auth=None):
             status, text = r.status, r.read()
     except urllib.error.HTTPError as e:
         status, text = e.code, e.read()
+        if status == 401 and auth:
+            sys.exit('Simkl says the login is no longer valid. Run: login')
     except urllib.error.URLError as e:
         sys.exit(f'Could not reach Simkl: {e.reason}')
     try:
@@ -121,6 +125,8 @@ def login():
 
 
 def logout():
+    if not read('token.json'):
+        sys.exit('Not logged in.')
     status, _ = http('POST', '/oauth2/revoke', form={'client_id': client_id(), 'token': token()})
     if status != 200:
         sys.exit(f'Simkl did not confirm ({status}). The saved login was kept.')
@@ -228,7 +234,8 @@ def send(todo):
             sys.exit(f'Stopped at request {i} of {len(todo)}: {status} {json.dumps(r)[:500]}')
         missing += [x.get('title') or str(x) for v in r.get('not_found', {}).values() for x in v]
         print(f'  {i}/{len(todo)} sent', flush=True)
-        time.sleep(3)
+        if i < len(todo):
+            time.sleep(3)
     print('Not found on Simkl:', ', '.join(missing) if missing else 'none')
 
 
@@ -244,9 +251,13 @@ def run_import(cmd, zip_path):
         return
     for x in movies + shows + watchlist['movies'] + watchlist['shows'] if cmd == 'test' else []:
         print('  ', x['title'], f"({x['year']})")
+    token()  # log in first if needed
     if input('Type yes to add these to your Simkl account: ').strip().lower() != 'yes':
         sys.exit('Cancelled, nothing sent.')
     send(todo)
+    if cmd == 'import':
+        print('Checking Simkl against the export...')
+        verify(zip_path)
 
 
 def media(entry):
